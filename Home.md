@@ -158,3 +158,137 @@ Think about what you’ve learned in this lesson. Answer the following question 
 
 ---
 ➡ **Next Lesson: [Data Analysis – How Do We Gather and Analyze Genomic Data?](#)**
+
+# **Lesson 3: Data Analysis – How Do We Gather and Analyze Genomic Data?**
+
+## **Overview**
+In this lesson, we will explore how scientists gather and analyze genomic data. We will introduce a method called ISSR-seq, learn how to use RStudio Cloud for basic data analysis, and prepare to investigate genetic diversity and gene flow in *Corallorhiza maculata*.
+
+### **Learning Objectives**
+By the end of this lesson, students will be able to:
+- Understand how reduced representation sequencing methods like ISSR-seq work.
+- Set up an RStudio Cloud account and begin using R for genomic data analysis.
+- Load and explore genomic datasets in R.
+- Visualize population localities on a map using R.
+
+## **Recap: ISSR-seq and Population Genomics**
+In Lesson 1, we introduced ISSR-seq (Inter-Simple Sequence Repeat sequencing), a method that sequences specific regions of the genome to analyze genetic diversity.
+- This method is useful for population-level studies.
+- It helps scientists detect genetic differences and measure gene flow between populations.
+
+## **Setting Up RStudio Cloud for Data Analysis**
+We will use **RStudio Cloud**, a web-based version of RStudio, to analyze genomic data. Follow these steps to set up your account:
+1. Go to [RStudio Cloud](https://posit.cloud/).
+2. Sign up for a free account.
+3. Create a new project.
+4. Open the R console to begin working with data.
+
+## **Loading the Data**
+We will analyze genomic data from *Corallorhiza maculata*. The following files will be used:
+- **Genotypic Data:** `C_maculata_SNPs.vcf` (Variant Call Format file)
+- **Metadata:** `C_maculata_strata.txt` (A tab-separated file containing individual and population names)
+- **Geographic Coordinates:** `gps.csv` (A CSV file with latitude and longitude of each sample)
+
+### **Step 1: Upload the Data to RStudio Cloud**
+1. Download the dataset from the provided link.
+2. In RStudio Cloud, click the **Upload** button in the **Files** tab.
+3. Select and upload `C_maculata_SNPs.vcf`, `C_maculata_strata.txt`, and `gps.csv`.
+
+### **Step 2: Load the Required Packages in R**
+To analyze and visualize the data, we need to install and load a few R packages:
+```r
+install.packages(c("tidyverse", "vcfR", "adegenet", "ggplot2", "maps"))
+library(tidyverse)
+library(vcfR)
+library(adegenet)
+library(ggplot2)
+library(maps)
+```
+
+### Load data
+
+```{r}
+vcf <- read.vcfR("C_maculata_SNPs.vcf")
+
+# Load metadata
+metadata <- read.delim("C_maculata_strata.txt", header=TRUE)
+
+# Load geographic coordinates
+gps <- read.csv("gps.csv")
+
+# Plot population localities
+world <- map_data("world")
+
+ggplot() +
+  geom_polygon(data = world, aes(x = long, y = lat, group = group), fill = "lightgray", color = "black") +
+  geom_point(data = gps, aes(x = Longitude, y = Latitude), color = "red", size = 3) +
+  theme_minimal() +
+  labs(title = "Sampling Locations of *Corallorhiza maculata* Populations",
+       x = "Longitude", y = "Latitude")
+```
+
+## Developing Hypotheses
+
+Each student group will:
+ - Choose three populations from the metadata file.
+ - Develop a hypothesis about how the populations will differ genetically.
+ - Predict whether gene flow has occurred between them.
+
+### Example Hypothesis:
+
+"We predict that populations closer together geographically will have more similar genetic variation due to higher rates of gene flow."
+
+## Synthesis Question
+
+**Why is it important to analyze the geographic distribution of populations before studying their genetic differences? How might geography influence gene flow?**
+
+[Submit your answer here](#) *(Google Forms link placeholder)*
+
+
+# **Lesson 4: Data Interpretation – Did We Support Our Hypothesis?**
+
+## **Overview**
+In this lesson, we will analyze our genomic data to determine whether our hypotheses about gene flow and population differences in *Corallorhiza maculata* are supported. We will introduce two key population genetics tools: Principal Component Analysis (PCA) and F-statistics (Fst), and use them to interpret our results.
+
+### **Learning Objectives**
+By the end of this lesson, students will be able to:
+- Perform Principal Component Analysis (PCA) to visualize genetic differences among populations.
+- Calculate Fst to measure genetic differentiation.
+- Interpret results to assess gene flow and population structure.
+
+## **Recap: Genetic Data and Hypotheses**
+In Lesson 3, we plotted our population locations and formed hypotheses about genetic differences and gene flow between populations. Now, we will analyze the genetic data to test these predictions.
+
+## **Performing Principal Component Analysis (PCA)**
+PCA is a method that simplifies complex genetic data and allows us to visualize population structure.
+
+### **Step 1: Convert VCF Data to a Genind Object**
+```r
+# Load required libraries
+library(adegenet)
+library(vcfR)
+
+# Convert VCF file to genind format
+gen_data <- vcfR2genind(read.vcfR("C_maculata_SNPs.vcf"))
+
+# Perform PCA
+pca_results <- dudi.pca(tab(gen_data, NA.method="mean"), scannf=FALSE, nf=2)
+
+# Plot PCA
+scatter(pca_results, posi="bottomright", label=TRUE)
+```
+
+## Now, let's run Fst
+
+```{r}
+library(hierfstat)
+
+# Convert genind object to hierfstat format
+gen_hierfstat <- genind2hierfstat(gen_data)
+
+# Compute pairwise Fst
+fst_results <- pairwise.WCfst(gen_hierfstat)
+
+# Display results
+fst_results
+```
